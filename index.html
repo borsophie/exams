@@ -71,6 +71,18 @@ main{max-width:1180px;margin:auto;padding:22px 16px 60px}
 .empty{color:var(--mute);padding:20px 0}
 .note{color:var(--mute);font-size:14px;max-width:70ch;margin:6px 0 0}
 h2.big{font-size:clamp(26px,4vw,38px)}
+.code{background:light-dark(#fff,#0b0806);border:1px solid var(--line);border-radius:9px;padding:12px 14px;font:13.5px/1.9 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 12px}
+input.bi{font:600 13.5px/1.4 ui-monospace,Consolas,monospace;padding:2px 6px;min-width:110px;width:150px;border:1px solid var(--acc);border-radius:5px;background:var(--bg);color:var(--ink);text-transform:uppercase}
+input.bi.good{border-color:var(--ok);background:light-dark(#e8f6ee,#13211a)}
+input.bi.bad{border-color:var(--acc);background:light-dark(#ffeae4,#2a1410)}
+textarea#fa{width:100%;font:13.5px/1.6 ui-monospace,Consolas,monospace;padding:12px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);resize:vertical}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:12px 14px;color:var(--ink);min-height:44px}
+.opt.good{border-color:var(--ok);background:light-dark(#e8f6ee,#13211a)}
+.opt.bad{border-color:var(--acc);background:light-dark(#ffeae4,#2a1410)}
+.yes{color:var(--ok);font-weight:600}
+.no{color:var(--acc);font-weight:600}
+#fb p{margin:12px 0 0}
 </style>
 <script>
 window.D = window.D || {};
@@ -357,6 +369,126 @@ groups: [
 
 </script>
 <script>
+window.D = window.D || {};
+// тренажёр по МДК.07.01: b – пропуски, f – скрипт целиком, p – вопрос с выбором
+window.D.drill = [
+
+{t:'b', topic:'Логины и пользователи', task:'Создать логин уровня сервера и пользователя базы для него.',
+ code:'CREATE {{1}} Manager WITH {{2}} = \'P@ssw0rd\', CHECK_POLICY = OFF;\nUSE CinemaDB;\nCREATE {{3}} Manager FOR {{4}} Manager;',
+ ans:[['LOGIN'],['PASSWORD'],['USER'],['LOGIN']],
+ hint:'Логин – вход на сервер, пользователь – лицо внутри базы. Пользователь всегда создаётся FOR чего-то.'},
+
+{t:'p', topic:'Логины и пользователи', task:'Зачем вообще нужен пользователь базы, если логин уже создан?',
+ opts:['Логин пускает на сервер, но внутри базы прав нет – права выдаются пользователю','Логин работает только в Windows-аутентификации','Пользователь нужен лишь для роли sysadmin'],
+ ok:0, why:'Логин – уровень сервера, пользователь – уровень базы. Без пользователя логин войдёт на сервер, но ни одну базу не откроет.'},
+
+{t:'b', topic:'Роли', task:'Создать роль базы данных и включить в неё пользователя.',
+ code:'CREATE {{1}} Cashier;\n{{2}} ROLE Cashier {{3}} MEMBER Manager;',
+ ans:[['ROLE'],['ALTER'],['ADD']],
+ hint:'Добавление в роль – не отдельная команда, а изменение самой роли.'},
+
+{t:'b', topic:'Права', task:'Выдать роли чтение и вставку на всю схему Ticketing.',
+ code:'{{1}} SELECT, INSERT {{2}} SCHEMA::{{3}} TO Cashier;',
+ ans:[['GRANT'],['ON'],['TICKETING']],
+ hint:'У схемы особая запись – два двоеточия после слова SCHEMA.'},
+
+{t:'b', topic:'Права', task:'Запретить пользователю удалять строки из таблицы Tours и отозвать ранее выданное право менять цену.',
+ code:'{{1}} DELETE ON dbo.Tours TO Manager;\n{{2}} UPDATE ON dbo.Tours({{3}}) FROM Manager;',
+ ans:[['DENY'],['REVOKE'],['PRICE']],
+ hint:'Одна команда запрещает наглухо, вторая просто убирает выданное. Право на столбец пишется в скобках после таблицы.'},
+
+{t:'p', topic:'Права', task:'Пользователь состоит в двух ролях: в одной есть GRANT SELECT на таблицу, в другой этот SELECT отозвали через REVOKE. Сможет он читать таблицу?',
+ opts:['Сможет – REVOKE убрал право только у второй роли, разрешение первой осталось','Не сможет – REVOKE сильнее GRANT','Не сможет – любое ограничение перекрывает разрешение'],
+ ok:0, why:'REVOKE не запрещает, а снимает ранее выданное в том месте, где оно выдавалось. Разрешение по первой роли никуда не делось. Запрещает только DENY.'},
+
+{t:'p', topic:'Права', task:'У пользователя есть GRANT SELECT и DENY SELECT на одну таблицу. Что победит?',
+ opts:['DENY – у него высший приоритет','GRANT – разрешение главнее','Та команда, которую выполнили последней'],
+ ok:0, why:'DENY сильнее любого GRANT, кроме участников роли sysadmin – на них права вообще не проверяются.'},
+
+{t:'f', topic:'Права', task:'Создай роль Cashier, выдай ей чтение и вставку на схему Ticketing и включи туда пользователя Manager.',
+ ref:'CREATE ROLE Cashier;\nGRANT SELECT, INSERT ON SCHEMA::Ticketing TO Cashier;\nALTER ROLE Cashier ADD MEMBER Manager;',
+ keys:[['CREATE ROLE'],['GRANT'],['SCHEMA::TICKETING','SCHEMA :: TICKETING'],['ALTER ROLE'],['ADD MEMBER']],
+ hint:'Три команды: создать, выдать, включить.'},
+
+{t:'b', topic:'Процедуры', task:'Разрешить роли выполнять хранимую процедуру.',
+ code:'GRANT {{1}} ON dbo.usp_AddTicket {{2}} Cashier;',
+ ans:[['EXECUTE','EXEC'],['TO']],
+ hint:'Права выдают кому – TO, отзывают у кого – FROM.'},
+
+{t:'p', topic:'Цепочка владения', task:'Процедура читает таблицу, у пользователя прав на таблицу нет, но есть EXECUTE на процедуру. Когда чтение пройдёт?',
+ opts:['Если у процедуры и таблицы один владелец – тогда права на таблицу не проверяются','Всегда – EXECUTE даёт доступ ко всему внутри процедуры','Никогда – без прав на таблицу процедура упадёт'],
+ ok:0, why:'Это и есть цепочка владения. Владельцы совпали – SQL Server не проверяет права на таблицу. Владельцы разные – цепочка рвётся и нужен явный GRANT или EXECUTE AS.'},
+
+{t:'b', topic:'Схемы', task:'Создать схему и перенести в неё существующую таблицу.',
+ code:'CREATE {{1}} Ticketing {{2}} dbo;\nALTER SCHEMA Ticketing {{3}} dbo.Tickets;',
+ ans:[['SCHEMA'],['AUTHORIZATION'],['TRANSFER']],
+ hint:'У схемы указывают владельца, а таблицу в неё именно передают.'},
+
+{t:'b', topic:'Аудит сервера', task:'Создать аудит сервера, включить его и настроить запись неудачных входов.',
+ code:'USE master;\nCREATE SERVER {{1}} Audit_Login TO {{2}} (FILEPATH = \'C:\\Audit\\\');\nALTER SERVER AUDIT Audit_Login WITH ({{3}} = ON);\nCREATE SERVER AUDIT {{4}} Spec_Login\n  FOR SERVER AUDIT Audit_Login\n  ADD ({{5}})\n  WITH (STATE = ON);',
+ ans:[['AUDIT'],['FILE'],['STATE'],['SPECIFICATION'],['FAILED_LOGIN_GROUP']],
+ hint:'Сначала куда писать, потом включить, потом что именно ловить. Группа событий про неудачный вход.'},
+
+{t:'p', topic:'Аудит сервера', task:'Зачем нужны две части – сам аудит и спецификация?',
+ opts:['Аудит говорит куда писать, спецификация – что именно писать','Аудит для сервера, спецификация для резервных копий','Это одно и то же, вторая команда для совместимости'],
+ ok:0, why:'Аудит – приёмник записей (файл, журнал Windows). Спецификация – список отслеживаемых событий. Включать нужно оба, иначе записи не пойдут.'},
+
+{t:'b', topic:'Аудит базы', task:'Настроить аудит чтения и изменения таблицы Tickets внутри базы.',
+ code:'USE CinemaDB;\nCREATE {{1}} AUDIT SPECIFICATION Spec_Tickets\n  FOR SERVER AUDIT Audit_Login\n  ADD (SELECT, UPDATE ON dbo.Tickets BY {{2}})\n  WITH (STATE = ON);',
+ ans:[['DATABASE'],['PUBLIC'],],
+ hint:'Спецификация базы отличается одним словом. BY указывает, за кем следим – за всеми сразу это роль, в которой состоят все.'},
+
+{t:'b', topic:'Аудит', task:'Прочитать собранные записи аудита.',
+ code:'SELECT * FROM sys.{{1}}(\'C:\\Audit\\*.sqlaudit\', DEFAULT, DEFAULT);',
+ ans:[['FN_GET_AUDIT_FILE']],
+ hint:'Функция начинается с fn_get_ и дальше говорит сама за себя.'},
+
+{t:'f', topic:'Аудит', task:'Напиши скрипт: аудит сервера Audit_Login пишет в C:\\Audit\\, включён, и ловит неудачные входы.',
+ ref:'USE master;\nCREATE SERVER AUDIT Audit_Login TO FILE (FILEPATH = \'C:\\Audit\\\');\nALTER SERVER AUDIT Audit_Login WITH (STATE = ON);\nCREATE SERVER AUDIT SPECIFICATION Spec_Login\n  FOR SERVER AUDIT Audit_Login\n  ADD (FAILED_LOGIN_GROUP)\n  WITH (STATE = ON);',
+ keys:[['CREATE SERVER AUDIT'],['FILE'],['STATE = ON','STATE=ON'],['SPECIFICATION'],['FAILED_LOGIN_GROUP']],
+ hint:'Четыре шага: база master, создать аудит, включить, добавить спецификацию.'},
+
+{t:'b', topic:'TDE', task:'Подготовить ключи для прозрачного шифрования базы.',
+ code:'USE master;\nCREATE {{1}} KEY ENCRYPTION BY PASSWORD = \'Str0ng!\';\nCREATE {{2}} TDECert WITH SUBJECT = \'TDE\';',
+ ans:[['MASTER'],['CERTIFICATE']],
+ hint:'Верхушка иерархии – главный ключ базы master, под ним сертификат.'},
+
+{t:'b', topic:'TDE', task:'Создать ключ шифрования базы и включить шифрование.',
+ code:'USE CinemaDB;\nCREATE DATABASE {{1}} KEY\n  WITH ALGORITHM = {{2}}\n  ENCRYPTION BY SERVER {{3}} TDECert;\nALTER DATABASE CinemaDB SET {{4}} ON;',
+ ans:[['ENCRYPTION'],['AES_256','AES256'],['CERTIFICATE'],['ENCRYPTION']],
+ hint:'Алгоритм симметричный, 256 бит. Сам ключ базы защищён сертификатом из master.'},
+
+{t:'p', topic:'TDE', task:'Что обязательно сделать сразу после включения TDE?',
+ opts:['Сохранить резервную копию сертификата и его закрытого ключа','Перезапустить службу SQL Server','Сменить пароль главного ключа'],
+ ok:0, why:'Без сертификата зашифрованную базу не восстановить ни на этом сервере, ни на другом. Копия сертификата – единственный способ потом её открыть.'},
+
+{t:'p', topic:'Шифрование', task:'Чем Always Encrypted отличается от TDE?',
+ opts:['Always Encrypted шифрует отдельные столбцы, и ключи хранятся у клиента – сервер данных не видит','Always Encrypted шифрует файлы базы на диске, TDE – отдельные строки','Разницы нет, второе название первого'],
+ ok:0, why:'TDE защищает файлы на диске: украли mdf – не прочитают, но в самой базе администратор видит всё. Always Encrypted шифрует конкретные столбцы, расшифровка идёт на стороне клиента, два уровня ключей – CMK и CEK.'},
+
+{t:'b', topic:'Шифрование столбца', task:'Зашифровать значение симметричным ключом.',
+ code:'{{1}} SYMMETRIC KEY CardKey DECRYPTION BY CERTIFICATE TDECert;\nUPDATE dbo.Clients\n  SET CardEnc = {{2}}(KEY_GUID(\'CardKey\'), CardNumber);\n{{3}} SYMMETRIC KEY CardKey;',
+ ans:[['OPEN'],['ENCRYPTBYKEY'],['CLOSE']],
+ hint:'Ключ сначала открывают, потом обязательно закрывают. Функция шифрования называется буквально «зашифровать ключом».'},
+
+{t:'f', topic:'Логины и права', task:'Напиши скрипт: логин Auditor с паролем, пользователь в базе CinemaDB, чтение всей базы и запрет на удаление из dbo.Tickets.',
+ ref:'CREATE LOGIN Auditor WITH PASSWORD = \'P@ssw0rd\', CHECK_POLICY = OFF;\nUSE CinemaDB;\nCREATE USER Auditor FOR LOGIN Auditor;\nALTER ROLE db_datareader ADD MEMBER Auditor;\nDENY DELETE ON dbo.Tickets TO Auditor;',
+ keys:[['CREATE LOGIN'],['PASSWORD'],['CREATE USER'],['DB_DATAREADER'],['DENY DELETE']],
+ hint:'Чтение всей базы – готовая встроенная роль, её имя начинается с db_data.'},
+
+{t:'p', topic:'Безопасность сервера', task:'Какой уровень безопасности отвечает за то, что пользователь вообще попал на сервер?',
+ opts:['Аутентификация – проверка, кто ты','Авторизация – проверка, что тебе можно','Аудит – запись того, что ты сделал'],
+ ok:0, why:'Аутентификация – вход (логин и пароль или учётка Windows). Авторизация – права внутри. Аудит – запись действий.'},
+
+{t:'b', topic:'Роли сервера', task:'Дать логину право создавать базы, не делая его администратором.',
+ code:'ALTER SERVER {{1}} dbcreator ADD MEMBER Manager;',
+ ans:[['ROLE']],
+ hint:'То же ALTER ... ADD MEMBER, что и для ролей базы, только роль серверная.'}
+
+];
+
+</script>
+<script>
 {
 const EX = ['mdk1502','mdk0701','pm15'];
 const S = {v:'home', q:'', f:'all', tex:'mdk0701', tn:null, open:{}};
@@ -443,15 +575,17 @@ addEventListener('claude:export', ev => {
 });
 
 function train() {
+  const chips = `<h2 class="big">Тренажёр</h2>
+    <div class="tools">${EX.map(e => `<button class="chip ${S.tex===e?'on':''}" data-x="${e}">${D[e].title}</button>`).join('')}</div>`;
+  if (S.tex === 'mdk0701') { app.innerHTML = chips + drillCard(); return; }
   const ex = S.tex, all = items(ex);
   const pool = all.filter(i => !P[key(ex,i.n,i.t)]);
   const use = pool.length ? pool : all;
   let cur = use.find(i => (i.t + i.n) === S.tn);
   if (!cur) { cur = use[Math.floor(Math.random()*use.length)]; S.tn = cur.t + cur.n; }
   const k = key(ex, cur.n, cur.t);
-  app.innerHTML = `<h2 class="big">Тренажёр</h2>
-    <div class="tools">${EX.map(e => `<button class="chip ${S.tex===e?'on':''}" data-x="${e}">${D[e].title}</button>`).join('')}</div>
-    <p class="note">Осталось не выученных: ${pool.length} из ${all.length}. Вспомни ответ вслух, потом открой.</p>
+  app.innerHTML = chips +
+    `<p class="note">Осталось не выученных: ${pool.length} из ${all.length}. Вспомни ответ вслух, потом открой.</p>
     <div class="card"><div class="n">Вопрос ${cur.n} · ${cur.t === 'П' ? 'практика' : 'теория'}</div>
       <h3>${cur.q}</h3>
       ${S.open.train ? `<div>${cur.a}</div><div class="mk">
@@ -459,6 +593,98 @@ function train() {
           <button data-tn="1">Повторить позже</button></div>`
         : `<div class="mk"><button class="go" data-ts="1">Показать ответ</button><button data-tn="1">Другой вопрос</button></div>`}
     </div>`;
+}
+
+// тренажёр по МДК.07.01: пропуски, скрипты целиком и вопросы на понимание
+const nz = s => (s||'').toUpperCase().replace(/;/g,' ').replace(/\s+/g,' ').trim();
+const esc = s => s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const dcur = () => D.drill[S.dq[S.di]];
+const dfb = html => { const b = document.getElementById('fb'); if (b) b.innerHTML = html; };
+const dend = ok => { const m = document.getElementById('mk'); if (m) m.innerHTML = `<button class="go" data-dnext="${ok?1:0}">Дальше</button>`; };
+
+function dstart() { S.dq = D.drill.map((_,i) => i).sort(() => Math.random()-0.5); S.di = 0; S.dw = 0; }
+
+function drillCard() {
+  if (!S.dq) dstart();
+  if (S.di >= S.dq.length) return `<div class="card"><h3>Круг пройден</h3>
+    <p>Заданий было ${D.drill.length}, с ошибкой ${S.dw}.</p>
+    <div class="mk"><button class="go" data-dnew="1">Ещё круг</button></div></div>`;
+  const it = dcur();
+  let body = '', kind = '';
+  if (it.t === 'b') {
+    kind = 'заполни пропуски';
+    body = '<pre class="code">' + esc(it.code).replace(/\{\{(\d+)\}\}/g,
+      (m,n) => `<input class="bi" data-i="${n}" spellcheck="false">`) + '</pre>';
+  } else if (it.t === 'f') {
+    kind = 'напиши скрипт целиком';
+    body = '<textarea id="fa" rows="7" spellcheck="false" placeholder="Пиши как на экзамене, построчно"></textarea>';
+  } else {
+    kind = 'выбери верное';
+    body = '<div class="opts">' + it.opts.map((o,i) => `<button class="opt" data-p="${i}">${o}</button>`).join('') + '</div>';
+  }
+  return `<div class="card">
+      <div class="n">${it.topic} · ${kind}</div>
+      <h3>${it.task}</h3>
+      ${body}
+      <div id="fb"></div>
+      <div class="mk" id="mk">
+        ${it.t === 'p' ? '' : '<button class="go" data-dcheck="1">Проверить</button>'}
+        <button data-dhint="1">Подсказка</button>
+        <button data-dshow="1">Не знаю</button></div>
+    </div>
+    <p class="note">Осталось в круге: ${S.dq.length - S.di}. Ошибок: ${S.dw}. Те, где ошиблась, вернутся в конце круга.</p>`;
+}
+
+function dcheck() {
+  const it = dcur();
+  let ok = true;
+  if (it.t === 'b') {
+    const miss = [];
+    document.querySelectorAll('.bi').forEach(inp => {
+      const a = it.ans[+inp.dataset.i - 1] || [];
+      const good = a.includes(nz(inp.value));
+      inp.classList.remove('good','bad');
+      inp.classList.add(good ? 'good' : 'bad');
+      if (!good) { ok = false; miss.push(a[0]); }
+    });
+    dfb(ok ? '<p class="yes">Верно, всё на месте.</p>'
+           : `<p class="no">Не совпало: ${miss.join(', ')}</p>`);
+  } else if (it.t === 'f') {
+    const txt = nz(document.getElementById('fa').value);
+    const miss = it.keys.filter(g => !g.some(v => txt.includes(nz(v))));
+    ok = !miss.length;
+    dfb((ok ? '<p class="yes">Всё ключевое на месте.</p>'
+            : `<p class="no">Не хватает: ${miss.map(g => g[0]).join(', ')}</p>`)
+        + '<p>Эталон:</p><pre class="code">' + esc(it.ref) + '</pre>');
+  }
+  dend(ok);
+}
+
+function dpick(i) {
+  const it = dcur(), ok = i === it.ok;
+  document.querySelectorAll('.opt').forEach((b,n) => {
+    if (n === it.ok) b.classList.add('good');
+    else if (n === i) b.classList.add('bad');
+  });
+  dfb(`<p class="${ok?'yes':'no'}">${ok ? 'Верно.' : 'Не то.'}</p><p>${it.why}</p>`);
+  dend(ok);
+}
+
+function dshow() {
+  const it = dcur();
+  if (it.t === 'b') {
+    document.querySelectorAll('.bi').forEach(inp => {
+      inp.value = (it.ans[+inp.dataset.i - 1] || [''])[0];
+      inp.classList.add('good');
+    });
+    dfb('<p>Посмотри и прогони ещё раз в конце круга.</p>');
+  } else if (it.t === 'f') {
+    dfb('<p>Эталон:</p><pre class="code">' + esc(it.ref) + '</pre>');
+  } else {
+    document.querySelectorAll('.opt')[it.ok].classList.add('good');
+    dfb('<p>' + it.why + '</p>');
+  }
+  dend(false);
 }
 
 function render() {
@@ -478,10 +704,16 @@ document.addEventListener('click', ev => {
   else if (d.t) { S.open[d.t] = !S.open[d.t]; render(); }
   else if (d.k) { P[d.k] = 1; save(); render(); }
   else if (d.u) { delete P[d.u]; save(); render(); }
-  else if (d.x) { S.tex = d.x; S.tn = null; S.open.train = false; render(); }
+  else if (d.x) { S.tex = d.x; S.tn = null; S.open.train = false; if (d.x === 'mdk0701') dstart(); render(); }
   else if (d.ts) { S.open.train = true; render(); }
   else if (d.tk) { P[d.tk] = 1; save(); S.tn = null; S.open.train = false; render(); }
   else if (d.tn) { S.tn = null; S.open.train = false; render(); }
+  else if (d.dcheck) { dcheck(); return; }
+  else if (d.dhint) { dfb('<p>' + dcur().hint + '</p>'); return; }
+  else if (d.dshow) { dshow(); return; }
+  else if (d.p !== undefined) { dpick(+d.p); return; }
+  else if (d.dnext) { if (d.dnext === '0') { S.dw++; S.dq.push(S.dq[S.di]); } S.di++; render(); }
+  else if (d.dnew) { dstart(); render(); }
   snap();
 });
 addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h && h !== S.v) { S.v = h; S.open = {}; render(); } });
