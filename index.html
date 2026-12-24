@@ -83,6 +83,10 @@ textarea#fa{width:100%;font:13.5px/1.6 ui-monospace,Consolas,monospace;padding:1
 .yes{color:var(--ok);font-weight:600}
 .no{color:var(--acc);font-weight:600}
 #fb p{margin:12px 0 0}
+.tq{color:var(--mute);font-size:14px}
+.tpart{padding:14px 0;border-top:1px solid var(--line)}
+.tpart:first-child{border-top:0;padding-top:0}
+.th{font-size:19px;margin:4px 0 8px}
 .deep{margin-top:12px;padding:14px 16px;background:var(--bg);border:1px solid var(--line);border-radius:10px}
 .deep p{margin:0 0 10px}.deep p:last-child{margin:0}
 .deep ul{margin:0 0 10px;padding-left:20px}.deep li{margin-bottom:5px}
@@ -1540,7 +1544,7 @@ REVERT;</code></pre>
 <script>
 {
 const EX = ['mdk1502','mdk0701','pm15'];
-const S = {v:'home', q:'', f:'all', tex:'mdk0701', tn:null, open:{}, deep:{}};
+const S = {v:'home', q:'', f:'all', tex:'mdk0701', tn:null, open:{}, deep:{}, kex:'mdk0701', kop:{}};
 let P = {};
 try { P = JSON.parse(localStorage.getItem('prep.v1') || '{}') } catch(e) { P = {} }
 const save = () => { try { localStorage.setItem('prep.v1', JSON.stringify(P)) } catch(e) {} };
@@ -1558,7 +1562,7 @@ const days = ex => {
 const dl = n => n < 0 ? 'прошёл' : n === 0 ? 'сегодня' : n === 1 ? 'завтра' : n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? 'день' : n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? 'дня' : 'дней');
 
 function drawNav() {
-  const tabs = [['home','Главная'], ...EX.map(e => [e, D[e].title]), ['train','Тренажёр']];
+  const tabs = [['home','Главная'], ...EX.map(e => [e, D[e].title]), ['tickets','Билеты'], ['train','Тренажёр']];
   nav.innerHTML = tabs.map(([k,t]) => `<button data-go="${k}" class="${S.v===k?'on':''}">${t}</button>`).join('');
 }
 
@@ -1587,20 +1591,12 @@ function home() {
     <p class="tip">Отметки «знаю» хранятся в этом браузере, у каждого свои.</p></div>`;
 }
 
-function examView(ex) {
-  const e = D[ex], all = items(ex), d = all.filter(i => P[key(ex,i.n,i.t)]).length;
+function listHtml(ex) {
+  const e = D[ex];
   const q = S.q.trim().toLowerCase();
   const match = i => (!q || (i.q + ' ' + i.a).toLowerCase().includes(q)) &&
     (S.f === 'all' || (S.f === 'new' ? !P[key(ex,i.n,i.t)] : !!P[key(ex,i.n,i.t)]));
-  let html = `<h2 class="big">${e.title} · ${e.sub}</h2>
-    <p class="note">${e.when}. ${e.teacher}</p><p class="note">${e.format}</p>
-    <div class="tools">
-      <input id="search" type="search" placeholder="Поиск по вопросам и ответам" value="${S.q.replace(/"/g,'&quot;')}">
-      ${[['all','Все'],['new','Не выучено'],['ok','Выучено']].map(([k,t]) => `<button class="chip ${S.f===k?'on':''}" data-f="${k}">${t}</button>`).join('')}
-    </div>
-    <div class="pb"><span>Выучено ${d} из ${all.length}</span><span class="bar"><i style="width:${Math.round(d/all.length*100)}%"></i></span></div>
-    <div id="list">`;
-  let shown = 0;
+  let html = '', shown = 0;
   for (const g of e.groups) {
     const list = g.items.map(it => ({n:it[0], q:it[1], a:it[2], t:g.tag})).filter(match);
     if (!list.length) continue;
@@ -1617,14 +1613,73 @@ function examView(ex) {
     }
   }
   if (!shown) html += `<p class="empty">Ничего не нашлось. Попробуй другое слово или сними фильтр.</p>`;
-  app.innerHTML = html + `</div>`;
+  return html;
+}
+
+function examView(ex) {
+  const e = D[ex], all = items(ex), d = all.filter(i => P[key(ex,i.n,i.t)]).length;
+  app.innerHTML = `<h2 class="big">${e.title} · ${e.sub}</h2>
+    <p class="note">${e.when}. ${e.teacher}</p><p class="note">${e.format}</p>
+    <div class="tools">
+      <input id="search" type="search" placeholder="Поиск по вопросам и ответам" value="${S.q.replace(/"/g,'&quot;')}">
+      ${[['all','Все'],['new','Не выучено'],['ok','Выучено']].map(([k,t]) => `<button class="chip ${S.f===k?'on':''}" data-f="${k}">${t}</button>`).join('')}
+    </div>
+    <div class="pb"><span>Выучено ${d} из ${all.length}</span><span class="bar"><i style="width:${Math.round(d/all.length*100)}%"></i></span></div>
+    <div id="list">${listHtml(ex)}</div>`;
+  // поле поиска не перерисовываем, иначе курсор прыгает в начало строки
   const s = document.getElementById('search');
-  if (s) { s.oninput = ev => { S.q = ev.target.value; snap(); examView(ex); document.getElementById('search').focus(); }; }
+  if (s) s.oninput = ev => {
+    S.q = ev.target.value;
+    document.getElementById('list').innerHTML = listHtml(ex);
+    snap();
+  };
 }
 addEventListener('claude:export', ev => {
   if (!EX.includes(S.v)) return;
   ev.detail.setRows('#list', items(S.v).map(i => ({'№': i.n, 'Вопрос': i.q, 'Ответ': i.a.replace(/<[^>]+>/g,' ')})));
 });
+
+// вкладка «Билеты»: МДК.07.01 – вопрос N + задание N+35, ПМ.15 – практический билет из трёх заданий
+const KEX = ['mdk0701', 'pm15'];
+
+function ticketsOf(ex) {
+  const map = {};
+  items(ex).forEach(i => map[i.t + i.n] = i);
+  if (ex === 'mdk0701')
+    return [...Array(35).keys()].map(k => ({n: k+1, list: [map['Т'+(k+1)], map['П'+(k+36)]].filter(Boolean)}));
+  return [...Array(28).keys()].map(k => ({n: k+1, list: [map['П'+(k+1)]].filter(Boolean)}));
+}
+
+function ticketsView() {
+  const ex = S.kex || 'mdk0701';
+  const tk = ticketsOf(ex);
+  let html = `<h2 class="big">Билеты</h2>
+    <div class="tools">${KEX.map(e => `<button class="chip ${ex===e?'on':''}" data-kx="${e}">${D[e].title}</button>`).join('')}</div>
+    <p class="note">${ex === 'mdk0701'
+      ? 'Билет – теоретический вопрос и практическое задание под тем же номером. Всего 35.'
+      : 'Билет – три практических задания. Тест из 40 вопросов по Big Data общий для всех, он во вкладке ПМ.15.'}</p>`;
+  for (const t of tk) {
+    const op = S.kop[ex + t.n];
+    html += `<div class="q"><div class="qh" data-kt="${ex + t.n}">
+        <span class="n">${t.n}</span>
+        <span class="qt"><b>Билет ${t.n}</b><br><span class="tq">${t.list.map(i => i.q).join('<br>')}</span></span></div>`;
+    if (op) {
+      html += '<div class="ans">';
+      for (const i of t.list) {
+        const k = key(ex, i.n, i.t), isK = !!P[k];
+        html += `<div class="tpart"><div class="n">${i.t === 'П' ? 'Практика' : 'Теория'} · вопрос ${i.n}</div>
+          <h3 class="th">${i.q}</h3><p>${i.a}</p>
+          <div class="mk">
+            <button class="${isK?'go':''}" data-k="${k}">${isK?'Выучено':'Знаю'}</button>
+            ${deepOf(ex,i) ? `<button data-d="${k}">${S.deep[k]?'Свернуть':'Подробно'}</button>` : ''}</div>
+          ${S.deep[k] ? `<div class="deep">${deepOf(ex,i)}</div>` : ''}</div>`;
+      }
+      html += '</div>';
+    }
+    html += '</div>';
+  }
+  app.innerHTML = html;
+}
 
 function train() {
   const chips = `<h2 class="big">Тренажёр</h2>
@@ -1742,6 +1797,7 @@ function dshow() {
 function render() {
   drawNav();
   if (S.v === 'home') home();
+  else if (S.v === 'tickets') ticketsView();
   else if (S.v === 'train') train();
   else examView(S.v);
 }
@@ -1752,11 +1808,13 @@ document.addEventListener('click', ev => {
   if (!b) return;
   const d = b.dataset;
   if (d.go) { S.v = d.go; S.open = {}; location.hash = d.go; render(); window.scrollTo(0,0); }
-  else if (d.f) { S.f = d.f; render(); }
+  else if (d.f) { S.f = d.f; document.querySelectorAll('.chip[data-f]').forEach(b => b.classList.toggle('on', b.dataset.f === d.f)); const L = document.getElementById('list'); if (L) { L.innerHTML = listHtml(S.v); return; } render(); }
   else if (d.t) { S.open[d.t] = !S.open[d.t]; render(); }
   else if (d.k) { P[d.k] = 1; save(); render(); }
   else if (d.u) { delete P[d.u]; save(); render(); }
   else if (d.d) { S.deep[d.d] = !S.deep[d.d]; render(); }
+  else if (d.kx) { S.kex = d.kx; S.kop = {}; render(); }
+  else if (d.kt) { S.kop[d.kt] = !S.kop[d.kt]; render(); }
   else if (d.x) { S.tex = d.x; S.tn = null; S.open.train = false; if (d.x === 'mdk0701') dstart(); render(); }
   else if (d.ts) { S.open.train = true; render(); }
   else if (d.tk) { P[d.tk] = 1; save(); S.tn = null; S.open.train = false; render(); }
@@ -1774,9 +1832,11 @@ addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h &
 const boot = d => {
   Object.assign(S, d || {});
   const h = location.hash.slice(1);
-  if (h && (h === 'home' || h === 'train' || EX.includes(h))) S.v = h;
+  if (h && (h === 'home' || h === 'train' || h === 'tickets' || EX.includes(h))) S.v = h;
   if (!S.open) S.open = {};
   if (!S.deep) S.deep = {};
+  if (!S.kop) S.kop = {};
+  if (!S.kex) S.kex = 'mdk0701';
   render();
 };
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot({});
