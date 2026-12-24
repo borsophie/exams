@@ -222,9 +222,9 @@ groups: [
 [5, 'Разница между аутентификацией SQL Server и Windows (Active Directory). Преимущества домена', `<b>Windows</b>: <code>CREATE LOGIN [DOMAIN\\Ivanov] FROM WINDOWS</code>, пароль хранится в Active Directory. <b>SQL Server</b>: <code>CREATE LOGIN Ivanov WITH PASSWORD = '…'</code>, пароль внутри сервера.<br>Плюсы домена: централизованные пароли и их смена, не надо заводить учётки вручную, можно добавлять в роли целые доменные группы, при увольнении доступ пропадает автоматически.`],
 [6, 'Безопасность сервера. Основные принципы обеспечения', `<b>Безопасность сервера</b> – защищённость сервера, данных и служб от несанкционированного доступа, изменения, уничтожения и нарушения работы.<br>Триада: конфиденциальность, целостность, доступность.<br>Принципы: минимальные привилегии, эшелонированная оборона, разделение обязанностей, минимизация поверхности атаки, всё закрыто по умолчанию, обновления, аудит, бэкапы, шифрование.`],
 [7, 'Механизм EXECUTE AS. Варианты контекста (OWNER, USER, CALLER)', `<b>EXECUTE AS</b> – явное указание, с чьими правами выполняется процедура или код.<br><b>CALLER</b> – по умолчанию, права вызывающего. <b>OWNER</b> – права владельца процедуры, когда она лезет в объекты другой схемы. <b>USER = 'имя'</b> – права конкретного пользователя. <b>SELF</b> – права создателя.<br>Нужен там, где цепочка владения не работает: разные владельцы или динамический SQL. Возврат – <code>REVERT</code>.`],
-[8, 'Фиксированные роли сервера. Назначение и опасность sysadmin, securityadmin, dbcreator', `Встроенные роли, их нельзя удалить или переименовать, действуют на весь экземпляр, участники – логины.<br><b>sysadmin</b> – абсолютный контроль, может всё; опасность критическая, дают 1–2 главным администраторам.<br><b>securityadmin</b> – управляет логинами и ролями, данные не читает, но может сделать себя админом; опасность высокая.<br><b>dbcreator</b> – создаёт, изменяет и удаляет любые базы; опасность средняя, можно студентам для курсовых.`],
+[8, 'Фиксированные роли сервера. Назначение и опасность sysadmin, securityadmin, dbcreator', `Встроенные роли, их нельзя удалить или переименовать, действуют на весь экземпляр, участники – логины.<br><b>sysadmin</b> – абсолютный контроль, может всё; опасность критическая, дают 1–2 главным администраторам.<br><b>securityadmin</b> – управляет логинами и ролями, данные не читает, но может сделать себя админом; опасность высокая.<br><b>dbcreator</b> – создаёт, изменяет и удаляет любые базы; опасность средняя: удалить может и рабочую, поэтому на боевом сервере не выдают.`],
 [9, 'Задачи аудита безопасности. Четыре измерения параметров аудита', `Задачи: выявлять несанкционированный доступ, контролировать доступ к конфиденциальным данным, расследовать инциденты, выполнять требования законов, дисциплинировать пользователей.<br>Четыре измерения отвечают на «кто, что, с чем и с каким результатом»: <b>субъект</b> (server_principal_name, BY), <b>операция</b> (SELECT, INSERT, action_id), <b>объект</b> (ON dbo.Таблица, object_name), <b>результат</b> (succeeded: 1 или 0).`],
-[10, 'Команды управления аудитом. Почему нельзя удалить включённый аудит', `В master: <code>CREATE SERVER AUDIT</code> → <code>ALTER SERVER AUDIT … WITH (STATE = ON)</code> → <code>… STATE = OFF</code> → <code>DROP SERVER AUDIT</code>.<br>Включённый аудит удалить нельзя (<b>ошибка 33071</b>): он принимает события и держит открытым файл журнала, события могли бы потеряться. Сначала STATE = OFF, потом DROP. Спецификации тоже сначала выключают.`],
+[10, 'Команды управления аудитом. Почему нельзя удалить включённый аудит', `В master: <code>CREATE SERVER AUDIT</code> → <code>ALTER SERVER AUDIT … WITH (STATE = ON)</code> → <code>… STATE = OFF</code> → <code>DROP SERVER AUDIT</code>.<br>Включённый аудит удалить нельзя (сервер отвечает, что сначала нужно выключить): он принимает события и держит открытым файл журнала, события могли бы потеряться. Сначала STATE = OFF, потом DROP. Спецификации тоже сначала выключают.`],
 [11, 'Механизмы шифрования в MS SQL Server. Отличие TDE от Always Encrypted', `TDE, Always Encrypted, шифрование резервных копий (<code>BACKUP … WITH ENCRYPTION</code>), шифрование на уровне ячеек (<code>ENCRYPTBYKEY</code>), TLS для соединения, хэширование <code>HASHBYTES</code>.<br>TDE защищает файлы на диске и бэкапы, прозрачен, но от администратора не спасает. Always Encrypted защищает конкретные столбцы и работает на клиенте, зато ограничивает запросы.`],
 [12, 'Какие события фиксирует серверная спецификация, а какие – спецификация уровня БД', `<b>Серверная</b> (в master): входы SUCCESSFUL_LOGIN_GROUP и FAILED_LOGIN_GROUP, изменения логинов и паролей, членство в ролях сервера, создание и удаление баз, изменения самого аудита.<br><b>Уровня БД</b> (в нужной базе): доступ к данным – <code>SELECT, INSERT, UPDATE, DELETE ON dbo.Таблица BY public</code>, группы SCHEMA_OBJECT_ACCESS_GROUP, изменения прав в базе.`],
 [13, 'Методы защиты серверов по уровням', `<b>Физическая</b>: серверная с ограниченным доступом, видеонаблюдение, ИБП, защита носителей.<br><b>Сетевая</b>: межсетевой экран, порт 1433 только с доверенных адресов, сегментация, VPN, TLS, IDS/IPS.<br><b>ОС</b>: обновления, отключение лишних служб, сложные пароли, антивирус, служба SQL под отдельной учёткой.<br><b>Приложений</b>: роли и минимальные права, доступ через процедуры, защита от SQL-инъекций.<br><b>Данных</b>: шифрование, аудит, бэкапы, маскирование.`],
@@ -236,7 +236,7 @@ groups: [
 [19, 'Комплексная схема управления доступом к серверу и БД', `Запрос (подключение по сети, порт 1433) → <b>аутентификация ОС</b> (Windows или домен, брандмауэр) → <b>аутентификация СУБД</b> (есть ли логин, верный ли пароль, роли сервера, аудит входов) → <b>авторизация</b> (есть ли пользователь в базе, права его ролей на объект, DENY) → выполнение и запись в аудит.<br>Это и есть эшелонированная оборона: проверка на каждом уровне.`],
 [20, 'Назначение и опасность ролей securityadmin, serveradmin, dbcreator, bulkadmin', `<b>securityadmin</b> – логины и роли, может назначить себя админом; высокая.<br><b>serveradmin</b> – настройки сервера: память, процессоры, остановка; высокая.<br><b>dbcreator</b> – создание и удаление баз; средняя.<br><b>bulkadmin</b> – массовая вставка BULK INSERT из файлов; низкая.`],
 [21, 'Процесс создания и использования Always Encrypted. Инструменты для CMK и CEK', `Создать CMK (сертификат в хранилище Windows или Azure Key Vault) → создать CEK (шифруется через CMK, хранится в базе) → зашифровать столбец с выбором типа шифрования → подключаться с параметром <code>Column Encryption Setting = Enabled</code>.<br>Инструменты: мастер SSMS «Encrypt Columns», PowerShell (модуль SqlServer), T-SQL создаёт только метаданные ключей.`],
-[22, 'Управление действующим аудитом: приостановка, изменение, удаление. Возможные ошибки', `Приостановка и возобновление – <code>ALTER SERVER AUDIT … STATE = OFF / ON</code>. Изменение состава – <code>ALTER SERVER AUDIT SPECIFICATION … ADD/DROP</code>, но спецификацию сначала выключают. Удаление – только после выключения.<br>Ошибки: 33071 (удаление включённого), 33074 (создание не из master), изменение включённой спецификации, пустой журнал (аудит не включён или спецификация включена раньше аудита).`],
+[22, 'Управление действующим аудитом: приостановка, изменение, удаление. Возможные ошибки', `Приостановка и возобновление – <code>ALTER SERVER AUDIT … STATE = OFF / ON</code>. Изменение состава – <code>ALTER SERVER AUDIT SPECIFICATION … ADD/DROP</code>, но спецификацию сначала выключают. Удаление – только после выключения.<br>Ошибки: удаление или изменение включённого аудита, изменение включённой спецификации, создание серверного аудита не в master, пустой журнал (аудит не включён или спецификация включена раньше аудита).`],
 [23, 'Принципы безопасности. Как помогают минимальные привилегии и эшелонированная оборона', `Принципы: минимальные привилегии, эшелонированная оборона, разделение обязанностей, минимизация поверхности атаки, защита по умолчанию, аудит, шифрование, бэкапы, обновления.<br><b>Минимальные привилегии</b> ограничивают ущерб: взломанная учётка кассира не даст доступа к зарплатам.<br><b>Эшелонированная оборона</b> заставляет пройти все уровни подряд: firewall → ОС → логин → права → шифрование → аудит.`],
 [24, 'Принцип минимальных привилегий и примеры его реализации', `Каждый получает только те права, которые нужны для работы, и только на нужное время.<br>Сервер: sysadmin 1–2 людям, разработчику dbcreator, оператору bulkadmin, sa отключён.<br>База: свои роли вместо db_owner, права на отдельные столбцы, DENY DELETE, доступ только через процедуры, права на схему. Права выдают ролям, а не людям, и регулярно пересматривают.`],
 [25, '«Слепая зона» в аудите. Пример и как её закрыть', `<b>Слепая зона</b> – важные события, которые не попадают в журнал из-за неполной настройки спецификации.<br>Пример: пользователь без прав пытается прочитать SensitiveData, SQL Server отказывает, но если это действие или субъект не указаны в спецификации, попытка в журнал не попадёт.<br>Закрыть: выключить спецификацию, добавить <code>ADD (SELECT ON dbo.Таблица BY public)</code> или <code>DATABASE_OBJECT_ACCESS_GROUP</code>, включить обратно.`],
@@ -266,9 +266,9 @@ groups: [
 [47, 'Зоомагазин: роль Seller – SELECT на Products кроме PurchasePrice, INSERT на Sales', `<code>GRANT SELECT ON dbo.Products(ProductID, Name, SalePrice) TO Seller;</code><br><code>GRANT INSERT ON dbo.Sales TO Seller;</code><br>Запрос PurchasePrice и даже <code>SELECT *</code> дают отказ на столбце. Другой вариант: GRANT на таблицу + <code>DENY SELECT ON dbo.Products(PurchasePrice)</code>.`],
 [48, 'Интернет-магазин: схема Sales, роль SalesManager с правами на всю схему', `<code>CREATE SCHEMA Sales;</code><br><code>GRANT SELECT, INSERT, UPDATE ON SCHEMA::Sales TO SalesManager;</code><br>Операции в схеме Sales проходят, <code>SELECT * FROM dbo.Users</code> даёт отказ. Право подействует и на будущие таблицы схемы.`],
 [49, 'Кадровое агентство: аудит уровня БД на INSERT, UPDATE, DELETE таблицы Applicants', `Сначала серверный аудит в master и STATE = ON. Затем в базе:<br><code>CREATE DATABASE AUDIT SPECIFICATION Spec_Applicants FOR SERVER AUDIT Audit_Recruit ADD (INSERT, UPDATE, DELETE ON dbo.Applicants BY public) WITH (STATE = ON);</code><br>Выполнить три операции, прочитать журнал: action_id = IN, UP, DL.`],
-[50, 'Кинотеатр: дубли сеансов; фильмы со средним рейтингом выше общего', `<code>SELECT MovieID, StartTime, COUNT(*) FROM dbo.Sessions GROUP BY MovieID, StartTime HAVING COUNT(*) &gt; 1;</code><br><code>SELECT m.Title, AVG(CAST(r.Score AS DECIMAL(4,2))) AS A FROM dbo.Movies m JOIN dbo.Ratings r ON r.MovieID = m.MovieID GROUP BY m.Title HAVING AVG(CAST(r.Score AS DECIMAL(4,2))) &gt; (SELECT AVG(CAST(Score AS DECIMAL(4,2))) FROM dbo.Ratings);</code><br>CAST нужен: AVG от целых даёт целое.`],
+[50, 'Кинотеатр: дубли сеансов; фильмы со средним рейтингом выше общего', `<code>SELECT MovieID, HallID, StartTime, COUNT(*) FROM dbo.Sessions GROUP BY MovieID, HallID, StartTime HAVING COUNT(*) &gt; 1;</code><br><code>SELECT m.Title, AVG(CAST(r.Score AS DECIMAL(4,2))) AS A FROM dbo.Movies m JOIN dbo.Ratings r ON r.MovieID = m.MovieID GROUP BY m.Title HAVING AVG(CAST(r.Score AS DECIMAL(4,2))) &gt; (SELECT AVG(CAST(Score AS DECIMAL(4,2))) FROM dbo.Ratings);</code><br>CAST нужен: AVG от целых даёт целое.`],
 [51, 'Кинотеатр: схема Cinema, роль Cashier с INSERT и SELECT на всю схему', `<code>CREATE SCHEMA Cinema;</code><br><code>GRANT INSERT, SELECT ON SCHEMA::Cinema TO Cashier;</code><br>Логин, пользователь, ALTER ROLE … ADD MEMBER. Доступа к dbo.Films нет – отказ.`],
-[52, 'Кофейня: процедура GetOrdersByDate с диапазоном дат, роль Barista только на выполнение', `<code>CREATE PROCEDURE dbo.GetOrdersByDate @DateFrom DATE, @DateTo DATE AS SELECT * FROM dbo.Orders WHERE OrderDate BETWEEN @DateFrom AND @DateTo;</code><br><code>GRANT EXECUTE ON dbo.GetOrdersByDate TO Barista;</code><br>Прямой SELECT на Orders не выдаём. Вызов: <code>EXEC dbo.GetOrdersByDate @DateFrom = '2026-12-20', @DateTo = '2026-12-21';</code>`],
+[52, 'Кофейня: процедура GetOrdersByDate с диапазоном дат, роль Barista только на выполнение', `<code>CREATE PROCEDURE dbo.GetOrdersByDate @DateFrom DATE, @DateTo DATE AS SELECT * FROM dbo.Orders WHERE OrderDate BETWEEN @DateFrom AND @DateTo;</code><br><code>GRANT EXECUTE ON dbo.GetOrdersByDate TO Barista;</code><br>Прямой SELECT на Orders не выдаём. Вызов: <code>EXEC dbo.GetOrdersByDate @DateFrom = '2026-12-20', @DateTo = '2026-12-21';</code><br>BETWEEN годится, пока OrderDate имеет тип DATE. Если там дата со временем – последний день обрежется, тогда <code>&gt;= @DateFrom AND &lt; DATEADD(DAY, 1, @DateTo)</code>.`],
 [53, 'Общественная библиотека: нормализация до 3НФ (Читатель, Книга, Выдача)', `<b>1НФ</b>: убрать повторяющиеся группы – авторов через запятую выносим в Authors + BookAuthors, ФИО делим на части.<br><b>2НФ</b>: убрать зависимость от части ключа – выделяем Readers и Books, в Loans остаются ссылки и даты.<br><b>3НФ</b>: убрать транзитивные зависимости – город зависит от издательства, выносим Publishers.<br>Итог: Readers, Publishers, Authors, Books, BookAuthors, Loans.`],
 [54, 'Онлайн-курсы: аудит с записью в D:\\Audit\\ и спецификация на все попытки входа', `<code>CREATE SERVER AUDIT Audit_Courses TO FILE (FILEPATH = 'D:\\Audit\\') WITH (QUEUE_DELAY = 1000, ON_FAILURE = CONTINUE);</code><br><code>ALTER SERVER AUDIT Audit_Courses WITH (STATE = ON);</code><br><code>CREATE SERVER AUDIT SPECIFICATION … ADD (SUCCESSFUL_LOGIN_GROUP), ADD (FAILED_LOGIN_GROUP) WITH (STATE = ON);</code><br>В журнале LGIF (неуспешный, succeeded = 0) и LGIS (успешный).`],
 [55, 'Онлайн-школа: роль Student – SELECT на Courses, INSERT на Enrollments, DENY DELETE', `<code>GRANT SELECT ON dbo.Courses TO Student;</code><br><code>GRANT INSERT ON dbo.Enrollments TO Student;</code><br><code>DENY DELETE ON dbo.Enrollments TO Student;</code><br>Плюс SELECT на EnrollmentID для WHERE.`],
@@ -580,7 +580,7 @@ window.DEEP.mdk0701 = {
 <p><b>Детерминированное</b> – одно и то же значение всегда превращается в один и тот же шифртекст. Значит, сервер может сравнивать значения, не расшифровывая их: работает поиск по равенству, соединение по этому столбцу, GROUP BY и DISTINCT. Платим за это утечкой закономерностей: видно, что в двух строках одно значение, а по частоте повторов можно догадаться о содержимом. Для столбца «пол» или «город» это почти раскрытие данных.</p>
 <p><b>Случайное</b> – одно значение каждый раз шифруется по-разному, даже в соседних строках. Статистику не построить, но и сервер с таким столбцом ничего делать не может: только хранить и отдавать клиенту.</p>
 <p>Правило выбора простое. Нужно искать по столбцу или соединять по нему таблицы – детерминированное. Нужна максимальная скрытность и столбец только выводится на экран – случайное.</p>
-<p>Примеры, которые удобно назвать на экзамене: номер паспорта, ИНН, номер карты – детерминированное, потому что по ним ищут клиента; диагноз, зарплата, комментарий врача – случайное, потому что значений мало и повторы выдали бы содержимое.</p>`,
+<p>Примеры, которые удобно назвать на экзамене: номер паспорта, ИНН, номер договора – детерминированное, потому что по ним ищут клиента; номер карты, CVV, диагноз, зарплата – случайное, потому что значений мало и повторы выдали бы содержимое.</p>`,
 
 'Т5': `<p>У SQL Server два режима входа, и задают их при установке, а менять потом нужно с перезапуском службы.</p>
 <p><b>Аутентификация SQL Server</b> – логин и пароль хранятся в самом сервере, в базе master. Удобно, когда клиент не в домене: веб-приложение, стороннее ПО, подключение с Linux. Минус в том, что пароль гуляет в строке подключения, его легко подсмотреть в конфиге, а за сложностью и сроком жизни пароля сервер следит сам (параметры CHECK_POLICY и CHECK_EXPIRATION).</p>
@@ -1053,7 +1053,7 @@ GRANT UPDATE ON dbo.WorkOrders(Status) TO Mechanic;</code></pre>
 <p>Проверка: под пользователем роли прочитать любую таблицу схемы Storage, поменять статус заказа и убедиться, что изменение других столбцов WorkOrders не проходит.</p>`,
 
 'П40': `<p>Здесь проверяют не права, а цепочку владения: прямой доступ к таблице запрещён, данные отдаёт процедура.</p>
-<pre><code>CREATE PROCEDURE dbo.usp_GetCheapMedicines
+<pre><code>CREATE PROCEDURE dbo.GetCheap
   @MaxPrice DECIMAL(10,2)
 AS
 BEGIN
@@ -1064,16 +1064,16 @@ BEGIN
 END;
 
 CREATE ROLE Pharmacist;
-GRANT EXECUTE ON dbo.usp_GetCheapMedicines TO Pharmacist;
--- GRANT SELECT на dbo.Medicines НЕ выдаём</code></pre>
+GRANT EXECUTE ON dbo.GetCheap TO Pharmacist;
+DENY SELECT ON dbo.Medicines TO Pharmacist;</code></pre>
 <p>Работает это так: у процедуры и таблицы один владелец – dbo. Когда процедура обращается к таблице, сервер видит совпадение владельцев и права на таблицу не проверяет. Пользователю достаточно EXECUTE.</p>
 <p>Если бы владельцы были разные, цепочка оборвалась бы и пришлось бы писать <code>WITH EXECUTE AS OWNER</code>. То же самое понадобилось бы при динамическом SQL внутри процедуры – на него цепочка не распространяется.</p>
 <p>Проверка показывает обе стороны:</p>
 <pre><code>EXECUTE AS USER = 'Sidorova';
-EXEC dbo.usp_GetCheapMedicines @MaxPrice = 500;   -- данные вернулись
+EXEC dbo.GetCheap @MaxPrice = 500;                -- данные вернулись
 SELECT * FROM dbo.Medicines;                      -- отказано в доступе
 REVERT;</code></pre>
-<p>Этот контраст и есть ответ на задание: доступ выдан «через окошко», а не к таблице.</p>`,
+<p>Этот контраст и есть ответ на задание: доступ выдан «через окошко», а не к таблице. Любопытная деталь: процедура работает даже при <code>DENY SELECT</code> на таблицу – когда цепочка владения цела, права на промежуточные объекты вообще не проверяются, а значит и запрет не смотрят.</p>`,
 
 'П41': `<p>Фармацевт видит лекарства и меняет только остаток на складе.</p>
 <pre><code>CREATE ROLE Pharmacist;
@@ -1150,23 +1150,25 @@ DENY DELETE ON dbo.Bookings TO Reception;</code></pre>
 FROM dbo.Clients c
 JOIN dbo.Orders o ON o.ClientID = c.ClientID
 GROUP BY c.FullName;</code></pre>
-<p><b>Клиенты, у которых средний чек выше общего среднего.</b></p>
-<pre><code>SELECT c.FullName, AVG(o.TotalSum) AS AvgCheck
+<p><b>Клиенты, у которых сумма заказов выше средней.</b></p>
+<pre><code>SELECT c.FullName, SUM(o.Amount) AS Total
 FROM dbo.Clients c
 JOIN dbo.Orders o ON o.ClientID = c.ClientID
 GROUP BY c.FullName
-HAVING AVG(o.TotalSum) &gt; (SELECT AVG(TotalSum) FROM dbo.Orders);</code></pre>
+HAVING SUM(o.Amount) &gt; (SELECT AVG(T) FROM
+         (SELECT SUM(Amount) AS T FROM dbo.Orders GROUP BY ClientID) x);</code></pre>
+<p>Вложенный запрос сначала считает сумму по каждому клиенту, и только потом берёт среднее из этих сумм. Сравнивать с <code>AVG(Amount)</code> по всем заказам нельзя: это средний чек, а не средняя сумма на клиента, и ответ получится про другое.</p>
 <p>Главное здесь – <b>HAVING, а не WHERE</b>. WHERE отбирает строки до группировки, когда среднего ещё нет; HAVING работает с уже посчитанными группами. Попытка написать <code>WHERE AVG(...) &gt; ...</code> даёт ошибку, и именно её ждут от невнимательного студента.</p>
 <p>Вложенный запрос считает среднее по всем заказам сразу, без группировки – это общее среднее, с которым и сравниваем. Если клиентов без заказов нужно тоже показать, JOIN меняют на LEFT JOIN, но тогда у них будет NULL, и это стоит оговорить.</p>`,
 
 'П47': `<p>Продавец видит товары, но не должен знать закупочную цену. Задача целиком про права на столбцы.</p>
 <pre><code>CREATE ROLE Seller;
-GRANT SELECT ON dbo.Products(ProductID, Name, Price, Quantity) TO Seller;
+GRANT SELECT ON dbo.Products(ProductID, Name, SalePrice) TO Seller;
 GRANT INSERT ON dbo.Sales TO Seller;</code></pre>
 <p>Здесь важна сама логика: права выдаются перечислением разрешённых столбцов, а не запретом одного. Можно и наоборот – <code>GRANT SELECT ON dbo.Products TO Seller;</code> плюс <code>DENY SELECT ON dbo.Products(PurchasePrice) TO Seller;</code>, и это даже надёжнее, потому что DENY перекроет случайные разрешения из других ролей. Но тогда новый столбец, добавленный завтра, станет виден продавцу автоматически – а при перечислении не станет. Выбор стоит обосновать в отчёте, любой из двух вариантов принимается.</p>
 <p>Ловушка при проверке: <code>SELECT * FROM dbo.Products</code> под продавцом вернёт ошибку, даже если все остальные столбцы разрешены – звёздочка требует прав на всю таблицу. Перечисление столбцов в запросе работает:</p>
 <pre><code>EXECUTE AS USER = 'Smirnov';
-SELECT Name, Price FROM dbo.Products;   -- проходит
+SELECT Name, SalePrice FROM dbo.Products;  -- проходит
 SELECT * FROM dbo.Products;             -- отказ по столбцу PurchasePrice
 REVERT;</code></pre>`,
 
@@ -1206,12 +1208,12 @@ GROUP BY MovieID, HallID, StartTime
 HAVING COUNT(*) &gt; 1;</code></pre>
 <p>Принцип поиска дублей всегда один: группируем по тем полям, совпадение которых и означает дубль, и оставляем группы, где строк больше одной. Через HAVING, потому что COUNT считается после группировки.</p>
 <p><b>Фильмы со средним рейтингом выше общего.</b></p>
-<pre><code>SELECT m.Title, AVG(CAST(r.Rating AS DECIMAL(4,2))) AS AvgRating
+<pre><code>SELECT m.Title, AVG(CAST(r.Score AS DECIMAL(4,2))) AS AvgScore
 FROM dbo.Movies m
 JOIN dbo.Ratings r ON r.MovieID = m.MovieID
 GROUP BY m.Title
-HAVING AVG(CAST(r.Rating AS DECIMAL(4,2))) &gt; (SELECT AVG(CAST(Rating AS DECIMAL(4,2))) FROM dbo.Ratings);</code></pre>
-<p><code>CAST</code> здесь не прихоть: если Rating целочисленный, <code>AVG</code> вернёт целое, и 4,8 превратится в 4. На таком округлении легко потерять половину результата, и это хорошая строчка для вывода в отчёте.</p>`,
+HAVING AVG(CAST(r.Score AS DECIMAL(4,2))) &gt; (SELECT AVG(CAST(Score AS DECIMAL(4,2))) FROM dbo.Ratings);</code></pre>
+<p><code>CAST</code> здесь не прихоть: если Score целочисленный, <code>AVG</code> вернёт целое, и 4,8 превратится в 4. На таком округлении легко потерять половину результата, и это хорошая строчка для вывода в отчёте.</p>`,
 
 'П51': `<p>Схема плюс роль – то же, что в билете про театр, разница только в названиях.</p>
 <pre><code>CREATE SCHEMA Cinema AUTHORIZATION dbo;
@@ -1243,7 +1245,7 @@ END;
 
 CREATE ROLE Barista;
 GRANT EXECUTE ON dbo.GetOrdersByDate TO Barista;</code></pre>
-<p>Почему <code>&lt; DATEADD(DAY, 1, @DateTo)</code>, а не <code>BETWEEN</code>. Если в столбце лежит дата со временем, условие <code>BETWEEN @DateFrom AND @DateTo</code> отсечёт всё, что произошло в последний день после полуночи, и заказы за этот день потеряются. Приём со сдвигом на день вперёд ловит сутки целиком. Это та деталь, за которую ставят «отлично».</p>
+<p>Почему <code>&lt; DATEADD(DAY, 1, @DateTo)</code>, а не <code>BETWEEN</code>. Если в столбце лежит дата со временем, условие <code>BETWEEN @DateFrom AND @DateTo</code> отсечёт всё, что произошло в последний день после полуночи, и заказы за этот день потеряются. Приём со сдвигом на день вперёд ловит сутки целиком. Если же OrderDate имеет тип DATE, времени там нет и обычный <code>BETWEEN @DateFrom AND @DateTo</code> тоже верен – об этом стоит сказать вслух, тогда видно, что выбор осознанный.</p>
 <p>Прав на dbo.Orders бариста не получает: процедура и таблица принадлежат dbo, цепочка владения срабатывает, и EXECUTE достаточно.</p>
 <p>Проверка:</p>
 <pre><code>EXECUTE AS USER = 'Barista1';
@@ -1251,20 +1253,36 @@ EXEC dbo.GetOrdersByDate '2026-12-01', '2026-12-20';  -- данные есть
 SELECT * FROM dbo.Orders;                              -- отказано
 REVERT;</code></pre>`,
 
-'П53': `<p>Задача не на права, а на нормализацию: три сущности нужно довести до третьей нормальной формы.</p>
+'П53': `<p>Задача не на права, а на нормализацию: исходные сущности «Читатель, Книга, Выдача» нужно довести до третьей нормальной формы.</p>
 <p>Коротко о формах: <b>1НФ</b> – в каждой ячейке одно значение, нет повторяющихся групп; <b>2НФ</b> – 1НФ плюс каждый неключевой атрибут зависит от всего ключа целиком; <b>3НФ</b> – 2НФ плюс нет транзитивных зависимостей, то есть неключевой атрибут не зависит от другого неключевого.</p>
-<p>Результат для библиотеки:</p>
+<p>Разбор по шагам на этой задаче: <b>1НФ</b> – авторы, перечисленные через запятую в одной ячейке, разносятся в отдельную таблицу, ФИО читателя делится на части. <b>2НФ</b> – данные о читателе и книге выносятся из выдачи, в ней остаются только ссылки и даты. <b>3НФ</b> – город зависит не от книги, а от издательства, поэтому издательство тоже становится отдельной таблицей.</p>
+<p>Результат – шесть таблиц: Readers, Publishers, Authors, Books, BookAuthors, Loans.</p>
 <pre><code>CREATE TABLE dbo.Readers (
   ReaderID   INT IDENTITY PRIMARY KEY,
-  FullName   NVARCHAR(100) NOT NULL,
-  CardNo     NVARCHAR(20)  NOT NULL UNIQUE,
+  LastName   NVARCHAR(50) NOT NULL,
+  FirstName  NVARCHAR(50) NOT NULL,
+  CardNo     NVARCHAR(20) NOT NULL UNIQUE,
   Phone      NVARCHAR(20));
 
+CREATE TABLE dbo.Publishers (
+  PublisherID INT IDENTITY PRIMARY KEY,
+  Name        NVARCHAR(100) NOT NULL,
+  City        NVARCHAR(50));
+
+CREATE TABLE dbo.Authors (
+  AuthorID   INT IDENTITY PRIMARY KEY,
+  FullName   NVARCHAR(100) NOT NULL);
+
 CREATE TABLE dbo.Books (
-  BookID     INT IDENTITY PRIMARY KEY,
-  Title      NVARCHAR(200) NOT NULL,
-  Author     NVARCHAR(100) NOT NULL,
-  Year       INT);
+  BookID      INT IDENTITY PRIMARY KEY,
+  Title       NVARCHAR(200) NOT NULL,
+  PublisherID INT REFERENCES dbo.Publishers(PublisherID),
+  Year        INT);
+
+CREATE TABLE dbo.BookAuthors (
+  BookID   INT NOT NULL REFERENCES dbo.Books(BookID),
+  AuthorID INT NOT NULL REFERENCES dbo.Authors(AuthorID),
+  PRIMARY KEY (BookID, AuthorID));
 
 CREATE TABLE dbo.Loans (
   LoanID     INT IDENTITY PRIMARY KEY,
@@ -1272,7 +1290,7 @@ CREATE TABLE dbo.Loans (
   BookID     INT NOT NULL REFERENCES dbo.Books(BookID),
   LoanDate   DATE NOT NULL,
   ReturnDate DATE NULL);</code></pre>
-<p>Что объяснить в отчёте: в исходной «плоской» таблице ФИО читателя повторялось бы в каждой строке выдачи – это нарушение 3НФ и источник ошибок при переименовании. Разнеся данные по трём таблицам, мы храним каждый факт один раз, а связь задаём внешними ключами. Выдача – таблица связи «многие ко многим» между читателями и книгами, и у неё есть собственные атрибуты: даты выдачи и возврата. Пустой ReturnDate означает, что книга ещё на руках.</p>`,
+<p>Что объяснить в отчёте: в исходной «плоской» таблице ФИО читателя повторялось бы в каждой строке выдачи – источник ошибок при переименовании. Разнеся данные по отдельным таблицам, мы храним каждый факт один раз, а связь задаём внешними ключами. Выдача – таблица связи «многие ко многим» между читателями и книгами, и у неё есть собственные атрибуты: даты выдачи и возврата. Пустой ReturnDate означает, что книга ещё на руках.</p>`,
 
 'П54': `<p>Аудит с другим путём и другой группой событий – отличие от билета про автосалон в том, что ловим все попытки входа, и удачные, и нет.</p>
 <pre><code>USE master;
@@ -1330,20 +1348,21 @@ DENY DELETE ON dbo.Appointments TO Registrar;</code></pre>
 
 'П58': `<p>Процедура с параметром плюс роль с правом только на выполнение.</p>
 <pre><code>CREATE PROCEDURE dbo.GetRepairOrdersByMaster
-  @MasterNo INT
+  @PersonnelNo NVARCHAR(10)
 AS
 BEGIN
   SET NOCOUNT ON;
-  SELECT o.OrderID, o.DeviceName, o.Status, o.AcceptDate
-  FROM dbo.RepairOrders o
-  WHERE o.MasterNo = @MasterNo;
+  SELECT o.OrderID, o.Device, o.OrderDate, o.Status
+  FROM dbo.Orders o
+  JOIN dbo.Masters m ON m.MasterID = o.MasterID
+  WHERE m.PersonnelNo = @PersonnelNo;
 END;
 
 CREATE ROLE Dispatcher;
 GRANT EXECUTE ON dbo.GetRepairOrdersByMaster TO Dispatcher;</code></pre>
-<p>Прав на таблицу RepairOrders диспетчер не получает – работает цепочка владения, потому что и процедура, и таблица принадлежат dbo.</p>
-<p>Что добавить для оценки «отлично»: параметр делает запрос защищённым от инъекции. Если бы внутри собиралась строка <code>EXEC('SELECT … WHERE MasterNo = ' + @p)</code>, это была бы и дыра в безопасности, и обрыв цепочки владения – динамический SQL выполняется с правами вызывающего, и процедура перестала бы работать без GRANT на таблицу.</p>
-<p>Проверка: <code>EXEC dbo.GetRepairOrdersByMaster 101;</code> возвращает заказы мастера, прямой <code>SELECT * FROM dbo.RepairOrders</code> под тем же пользователем даёт отказ.</p>`,
+<p>Прав на таблицы Orders и Masters диспетчер не получает – работает цепочка владения, потому что и процедура, и таблицы принадлежат dbo. В коротком ответе рядом стоит ещё <code>DENY SELECT ON dbo.Orders</code>: он не мешает процедуре по той же причине, зато наглядно показывает на проверке, что прямого доступа нет.</p>
+<p>Что добавить для оценки «отлично»: параметр делает запрос защищённым от инъекции. Если бы внутри собиралась строка <code>EXEC('SELECT … WHERE PersonnelNo = ''' + @p + '''')</code>, это была бы и дыра в безопасности, и обрыв цепочки владения – динамический SQL выполняется с правами вызывающего, и процедура перестала бы работать без GRANT на таблицу.</p>
+<p>Проверка: <code>EXEC dbo.GetRepairOrdersByMaster '101';</code> возвращает заказы мастера, прямой <code>SELECT * FROM dbo.Orders</code> под тем же пользователем даёт отказ.</p>`,
 
 'П59': `<p>Два запроса на агрегаты с разными условиями отбора.</p>
 <p><b>Блюда дороже средней цены.</b></p>
@@ -1484,12 +1503,18 @@ CREATE TABLE dbo.Trainers (
   FullName  NVARCHAR(100) NOT NULL,
   Specialty NVARCHAR(50));
 
+CREATE TABLE dbo.SubscriptionTypes (
+  TypeID   INT IDENTITY PRIMARY KEY,
+  Name     NVARCHAR(50) NOT NULL,
+  Months   INT NOT NULL,
+  Price    DECIMAL(10,2) NOT NULL);
+
 CREATE TABLE dbo.Subscriptions (
   SubID     INT IDENTITY PRIMARY KEY,
   ClientID  INT NOT NULL REFERENCES dbo.Clients(ClientID),
+  TypeID    INT NOT NULL REFERENCES dbo.SubscriptionTypes(TypeID),
   StartDate DATE NOT NULL,
-  EndDate   DATE NOT NULL,
-  Price     DECIMAL(10,2) NOT NULL);
+  EndDate   DATE NOT NULL);
 
 CREATE TABLE dbo.Visits (
   VisitID   INT IDENTITY PRIMARY KEY,
@@ -1500,7 +1525,7 @@ CREATE TABLE dbo.Visits (
 CREATE ROLE ClubManager;
 GRANT SELECT, INSERT, UPDATE ON SCHEMA::dbo TO ClubManager;
 DENY DELETE ON SCHEMA::dbo TO ClubManager;</code></pre>
-<p>Что объяснить в отчёте: связи заданы внешними ключами, поэтому нельзя оформить посещение по несуществующему абонементу – за этим следит сама база, а не приложение. TrainerID допускает NULL, потому что клиент может прийти и без тренера.</p>
+<p>Что объяснить в отчёте: связи заданы внешними ключами, поэтому нельзя оформить посещение по несуществующему абонементу – за этим следит сама база, а не приложение. TrainerID допускает NULL, потому что клиент может прийти и без тренера. Цена вынесена в тип абонемента: она зависит от тарифа, а не от конкретной продажи, и хранить её в каждой строке означало бы нарушить 3НФ.</p>
 <p>Управляющему выдано всё, кроме удаления: история посещений и абонементов – основание для денег, её не стирают. Запрет поставлен на схему целиком, значит он распространится и на таблицы, которые появятся позже.</p>`,
 
 'П69': `<p>Флорист оформляет заказы и смотрит каталог.</p>
@@ -1513,13 +1538,13 @@ GRANT SELECT, INSERT, UPDATE ON dbo.Orders TO Florist;</code></pre>
 
 'П70': `<p>Процедура с параметром «номер класса» и роль учителя с правом только на выполнение.</p>
 <pre><code>CREATE PROCEDURE dbo.GetStudentsByClass
-  @ClassNo NVARCHAR(10)
+  @ClassName NVARCHAR(5)
 AS
 BEGIN
   SET NOCOUNT ON;
-  SELECT s.StudentID, s.FullName, s.BirthDate
+  SELECT s.FullName, s.BirthDate
   FROM dbo.Students s
-  WHERE s.ClassNo = @ClassNo
+  WHERE s.ClassName = @ClassName
   ORDER BY s.FullName;
 END;
 
